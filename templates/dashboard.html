@@ -687,6 +687,13 @@ button.dtl-btn.accent{background:rgba(226,192,109,.12)!important;border-color:rg
   .guild-card,.card,.clan-hero,.clan-map-wrap,.glory-chart-card{contain:layout style}
   *{transition-duration:.1s!important}
 }
+/* overflow "hidden" turns body into a scroll box and stops the sticky top bar from floating */
+html,body{overflow-x:clip}
+.topbar{flex-wrap:wrap;background:#0d0e0b!important}
+.tb-stats{flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tb-stat{padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line2);text-align:center;min-width:0}
+.tb-stat span{display:block;font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--dim)}
+.tb-stat b{display:block;font:900 15px JetBrains Mono,monospace;color:#fffbf4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -701,6 +708,11 @@ button.dtl-btn.accent{background:rgba(226,192,109,.12)!important;border-color:rg
     <div class="tb-right">
         <div class="tb-pill"><i class="fa-solid fa-coins"></i><span id="credits-value">0</span> credits</div>
         <button class="tb-avatar" id="tb-avatar" onclick="toggleAvatarMenu()">U</button>
+    </div>
+    <div class="tb-stats">
+        <div class="tb-stat"><span>Bots live</span><b id="sum-bots">—</b></div>
+        <div class="tb-stat"><span>Glory score</span><b id="sum-glory">—</b></div>
+        <div class="tb-stat"><span>Matches played</span><b id="sum-matches">—</b></div>
     </div>
 </div>
 
@@ -1045,6 +1057,14 @@ function _filterTeamsList(teams){
     });
 }
 
+function updateSummary(teams){
+    const sum = fn => teams.reduce((s, t) => s + Number(fn(t) || 0), 0);
+    const set = (id, v) => document.getElementById(id).textContent = v;
+    set("sum-bots", sum(t => t.alive_bots) + "/" + sum(t => t.count));
+    set("sum-glory", sum(t => t.group_glory).toLocaleString());
+    set("sum-matches", sum(t => t.matches_played).toLocaleString());
+}
+
 async function loadBots(){
     if(_loadingBots) return;
     _loadingBots = true;
@@ -1100,6 +1120,7 @@ async function loadBots(){
         }));
         window.maxConcurrentMatches = (d && d.max_concurrent_matches !== undefined) ? Number(d.max_concurrent_matches) : 0;
         currentClans = myTeams;
+        updateSummary(myTeams);
 
         const tb = document.getElementById("squad-toolbar");
         if(tb) tb.style.display = myTeams.length > 0 ? "flex" : "none";
